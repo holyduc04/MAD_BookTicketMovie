@@ -17,6 +17,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Service xử lý logic nghiệp vụ về người dùng (User).
+ * Tích hợp kiểm tra dữ liệu, mã hóa mật khẩu với PasswordEncoder,
+ * và xử lý JWT bằng JwtUtils.
+ */
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE, makeFinal = true)
@@ -27,9 +32,17 @@ public class UserService {
     JwtUtils jwtUtils;
     UserStatsService userStatsService;
 
+    /**
+     * Chức năng: Đăng ký một user mới.
+     * Quy trình:
+     * 1. Kiểm tra email đã tồn tại hay chưa.
+     * 2. Mã hóa mật khẩu người dùng gửi lên bằng BCrypt (PasswordEncoder).
+     * 3. Set role mặc định là "USER" và status là "ACTIVE".
+     * 4. Lưu User vào database.
+     */
     public RegisterResponse registerUser(RegsiterRequest request) {
         log.info("Starting user registration for email: {}", request.getEmail());
-        
+
         userRepository.findUserByEmail(request.getEmail()).ifPresent(u -> {
             log.warn("Registration failed - email already exists: {}", request.getEmail());
             throw new RuntimeException("Email is already in use");
@@ -42,11 +55,19 @@ public class UserService {
                 .role("USER")
                 .status("ACTIVE")
                 .build();
-        
+
         User savedUser = userRepository.save(user);
         userStatsService.onUserCreated();
         log.info("User registered successfully with ID: {} for email: {}", savedUser.getId(), request.getEmail());
-        
+
+        /**
+         * Chức năng: Đăng nhập.
+         * Quy trình:
+         * 1. Tìm user bằng email trong CSDL.
+         * 2. So sánh password nhập vào với password_hash dùng BCrypt.
+         * 3. Sinh ra chuỗi JWT có subject là email thông qua JwtUtils.
+         * 4. Trả về LoginResponse kèm JWT token.
+         */
         return RegisterResponse.builder()
                 .id(savedUser.getId())
                 .name(savedUser.getName())
@@ -57,23 +78,23 @@ public class UserService {
 
     public LoginResponse login(AuthRequest request) {
         log.info("Starting login process for email: {}", request.getEmail());
-        
+
         User user = userRepository.findUserByEmail(request.getEmail())
                 .orElseThrow(() -> {
                     log.warn("Login failed - user not found: {}", request.getEmail());
                     return new RuntimeException("Invalid credentials");
                 });
-        
+
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             log.warn("Login failed - incorrect password for email: {}", request.getEmail());
             throw new RuntimeException("Password is incorrect");
         }
-        
+
         String token = jwtUtils.generateToken(user.getEmail());
         log.info("JWT token generated for user: {}", request.getEmail());
-        
+
         UserResponse userResponse = toUserResponse(user);
-        
+
         return LoginResponse.builder()
                 .token(token)
                 .user(userResponse)

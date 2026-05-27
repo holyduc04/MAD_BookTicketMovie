@@ -17,9 +17,13 @@ import com.example.Android.Repositories.SeatRepository;
 import com.example.Android.Repositories.ShowtimeRepository;
 import com.example.Android.Repositories.ShowtimeSeatRepository;
 
+/**
+ * Service xử lý logic danh sách suất chiếu phim.
+ * Cung cấp chức năng liệt kê, tạo mới, và xử lý bootstrap ghế (ShowtimeSeat).
+ */
 @Service
 public class ShowtimeService {
-    
+
     @Autowired
     private ShowtimeRepository showtimeRepository;
 
@@ -28,40 +32,40 @@ public class ShowtimeService {
 
     @Autowired
     private ShowtimeSeatRepository showtimeSeatRepository;
-    
+
     public List<Showtime> getAllShowtimes() {
         return showtimeRepository.findAll();
     }
-    
+
     public Showtime getShowtimeById(Long id) {
         return showtimeRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Showtime not found with id: " + id));
+                .orElseThrow(() -> new RuntimeException("Showtime not found with id: " + id));
     }
-    
+
     public List<Showtime> getShowtimesByMovie(Long movieId) {
         return showtimeRepository.findByMovieId(movieId);
     }
-    
+
     public List<Showtime> getShowtimesByCinema(Long cinemaId) {
         return showtimeRepository.findByRoomCinemaId(cinemaId);
     }
-    
+
     public List<Showtime> getShowtimesByMovieAndDate(Long movieId, LocalDate date) {
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime nextDay = startOfDay.plusDays(1);
         return showtimeRepository.findByMovieIdAndDateRange(movieId, startOfDay, nextDay);
     }
-    
+
     public List<Showtime> getShowtimesByMovieAndCinema(Long movieId, Long cinemaId) {
         return showtimeRepository.findByMovieIdAndCinemaId(movieId, cinemaId);
     }
-    
+
     public List<Showtime> getShowtimesByMovieAndCinemaAndDate(Long movieId, Long cinemaId, LocalDate date) {
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime nextDay = startOfDay.plusDays(1);
         return showtimeRepository.findByMovieIdAndCinemaIdAndDateRange(movieId, cinemaId, startOfDay, nextDay);
     }
-    
+
     public List<Showtime> getShowtimesByDateRange(LocalDate startDate, LocalDate endDate) {
         LocalDateTime start = startDate.atStartOfDay();
         LocalDateTime end = endDate.atTime(LocalTime.MAX);
@@ -73,7 +77,14 @@ public class ShowtimeService {
         LocalDateTime nextDay = startOfDay.plusDays(1);
         return showtimeRepository.findByCinemaIdAndDateRange(cinemaId, startOfDay, nextDay);
     }
-    
+
+    /**
+     * Tạo suất chiếu mới (Admin).
+     * 1. Validate startTime < endTime.
+     * 2. Save vào CSDL.
+     * 3. bootstrapShowtimeSeats: tự động tạo ShowtimeSeat cho tất cả ghế trong
+     * phòng.
+     */
     @Transactional
     public Showtime createShowtime(Showtime showtime) {
         validateShowtimeTime(showtime);
@@ -81,7 +92,7 @@ public class ShowtimeService {
         bootstrapShowtimeSeats(savedShowtime);
         return savedShowtime;
     }
-    
+
     @Transactional
     public Showtime updateShowtime(Long id, Showtime showtimeDetails) {
         validateShowtimeTime(showtimeDetails);
@@ -106,7 +117,7 @@ public class ShowtimeService {
         }
         return updatedShowtime;
     }
-    
+
     @Transactional
     public void deleteShowtime(Long id) {
         Showtime showtime = getShowtimeById(id);
@@ -124,7 +135,8 @@ public class ShowtimeService {
     }
 
     private void bootstrapShowtimeSeats(Showtime showtime) {
-        if (showtime == null || showtime.getId() == null || showtime.getRoom() == null || showtime.getRoom().getId() == null) {
+        if (showtime == null || showtime.getId() == null || showtime.getRoom() == null
+                || showtime.getRoom().getId() == null) {
             throw new RuntimeException("Room is required");
         }
         if (showtimeSeatRepository.existsByShowtimeId(showtime.getId())) {

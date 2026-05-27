@@ -14,6 +14,14 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Controller xử lý các request xác thực người dùng.
+ * Cung cấp chức năng:
+ * 1. Đăng ký tài khoản mới (/api/auth/register).
+ * 2. Đăng nhập và lấy JWT token (/api/auth/login).
+ * 3. Lấy thông tin user hiện tại (/api/auth/me) dựa vào JWT cấu hình trong
+ * SecurityConfig.
+ */
 @RestController
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "*")
@@ -22,6 +30,12 @@ public class AuthController {
     @Autowired
     private UserService userService;
 
+    /**
+     * API Đăng nhập
+     * Method: POST /api/auth/login
+     * Trả về JWT token và thông tin user nếu email + mật khẩu (BCrypt) hợp lệ.
+     * Xác thực: Bỏ qua (permitAll).
+     */
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody AuthRequest authRequest) {
         try {
@@ -34,12 +48,24 @@ public class AuthController {
         }
     }
 
+    /**
+     * API Đăng ký tài khoản
+     * Method: POST /api/auth/register
+     * Tham số: name, email, password.
+     * Mật khẩu sẽ được mã hóa BCrypt.
+     */
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody RegsiterRequest request) {
         try {
             RegisterResponse registerResponse = userService.registerUser(request);
             return ResponseEntity.ok(registerResponse);
         } catch (RuntimeException e) {
+            /**
+             * API Lấy thông tin profile
+             * Method: GET /api/auth/me
+             * Yêu cầu: Client gửi kèm header 'Authorization: Bearer <token>'
+             * Endpoint này yêu cầu user đã đăng nhập.
+             */
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(error);

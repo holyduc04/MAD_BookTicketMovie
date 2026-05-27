@@ -13,6 +13,11 @@ const initialState = {
 };
 
 // Async thunks
+/**
+ * Đăng ký tài khoản mới qua POST /api/auth/register.
+ * Trả về RegisterResponse nếu thành công. 
+ * Lưu ý: chỉ thay đổi state loading, error.
+ */
 export const registerAsync = createAsyncThunk(
   'auth/registerAsync',
   async (userData, { rejectWithValue }) => {
@@ -25,6 +30,13 @@ export const registerAsync = createAsyncThunk(
   }
 );
 
+/**
+ * Đăng nhập qua POST /api/auth/login.
+ * Thành công: 
+ * 1. Trả về token và user details. 
+ * 2. Lưu JWT token và thông tin user vào AsyncStorage.
+ * 3. Set isAuthenticated = true.
+ */
 export const loginAsync = createAsyncThunk(
   'auth/loginAsync',
   async (credentials, { rejectWithValue }) => {
@@ -59,6 +71,10 @@ export const logoutAsync = createAsyncThunk(
   }
 );
 
+/**
+ * Kiểm tra trạng thái đăng nhập khi mở app.
+ * Đọc JWT token từ AsyncStorage. Nếu có, set isAuthenticated = true.
+ */
 export const checkAuthStatus = createAsyncThunk(
   'auth/checkAuthStatus',
   async (_, { rejectWithValue }) => {
